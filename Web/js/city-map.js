@@ -1588,14 +1588,18 @@ class CityMapSystem {
 
   // The GPS route along the streets for a player at (x, z) (`r`: this map, or another player's radar): found again
   // when the waypoint changes or the player has gone 15 m from where it was last found, from the player otherwise
-  routeFor(r, x, z) {
+  routeFor(r, x, z, waypoint) {
+    // Keep the final approach visible all the way to the handoff, even between junctions.
+    if (waypoint === this.delivery?.destination && Math.hypot(x - waypoint.x, z - waypoint.z) < 35) {
+      return [{ x, z }, waypoint];
+    }
     const c = r.route;
-    if (c && c.waypoint === this.waypoint && Math.hypot(x - c.x, z - c.z) < 15) {
+    if (c && c.waypoint === waypoint && Math.hypot(x - c.x, z - c.z) < 15) {
       c.pts[0].x = x;
       c.pts[0].z = z;
       return c.pts;
     }
-    r.route = { waypoint: this.waypoint, x, z, pts: findRoute(x, z, this.waypoint.x, this.waypoint.z) };
+    r.route = { waypoint, x, z, pts: findRoute(x, z, waypoint.x, waypoint.z) };
     return r.route.pts;
   }
 
@@ -1719,10 +1723,11 @@ class CityMapSystem {
     }
 
     // GPS route to the active waypoint
-    if (this.waypoint) {
-      const wx = toX(this.waypoint.x);
-      const wy = toY(this.waypoint.z);
-      drawRoute(ctx, this.routeFor(r, px, pz), toX, toY, 3);
+    const waypoint = (r === this && this.delivery?.destination) || this.waypoint;
+    if (waypoint) {
+      const wx = toX(waypoint.x);
+      const wy = toY(waypoint.z);
+      drawRoute(ctx, this.routeFor(r, px, pz, waypoint), toX, toY, 3);
       drawWaypoint(ctx, wx, wy, 4.5);
     }
 
@@ -1872,10 +1877,11 @@ class CityMapSystem {
     const toY = (wz) => v.toY(wz);
 
     // GPS route on the full map
-    if (this.waypoint) {
-      const wx = toX(this.waypoint.x);
-      const wy = toY(this.waypoint.z);
-      drawRoute(ctx, this.routeFor(this, ent.position.x, ent.position.z), toX, toY, 4);
+    const waypoint = this.delivery?.destination || this.waypoint;
+    if (waypoint) {
+      const wx = toX(waypoint.x);
+      const wy = toY(waypoint.z);
+      drawRoute(ctx, this.routeFor(this, ent.position.x, ent.position.z, waypoint), toX, toY, 4);
       drawWaypoint(ctx, wx, wy, 7);
     }
 
