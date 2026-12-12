@@ -21,8 +21,17 @@ test('the order list pairs 10 real storefronts with 10 outdoor landmark stops', 
     assert.ok(outer.some(p => Math.hypot(stop.x - p.x, stop.z - p.z) < 42), stop.name);
   }
   const quest = new DeliveryQuest(stores, customers);
-  assert.equal(quest.orders.length, 100);
-  assert.equal(new Set(quest.orders.map(o => o.store.name + ' to ' + o.customer.name)).size, 100);
+  const before = quest.orders.slice();
+  assert.equal(before.length, 10);
+  assert.equal(new Set(before.map(o => o.store.name)).size, 10);
+  assert.equal(new Set(before.map(o => o.customer.name)).size, 10);
+  const chosen = before[3];
+  quest.accept(chosen);
+  assert.equal(quest.orders.length, 10);
+  assert.equal(new Set(quest.orders.map(o => o.store.name)).size, 10);
+  assert.equal(new Set(quest.orders.map(o => o.customer.name)).size, 10);
+  assert.equal(quest.orders.filter(o => before.includes(o)).length, 8);
+  assert.ok(!quest.orders.some(o => o.store === chosen.store && o.customer === chosen.customer));
 });
 
 test('a downtown delivery retains its quest destination until the player interacts', () => {

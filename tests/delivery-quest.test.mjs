@@ -10,7 +10,7 @@ const start = () => new DeliveryQuest([cafe, market], [library, hotel]);
 
 test('a new player can choose a queued order immediately', () => {
   const quest = start();
-  assert.equal(quest.orders.length, 4);
+  assert.equal(quest.orders.length, 2);
   assert.ok(quest.orders.every(order => order.state === 'queue'));
   assert.equal(quest.active, null);
   assert.equal(quest.destination, null);
@@ -74,5 +74,19 @@ test('reset returns both finished and active deliveries to the queue', () => {
   quest.reset();
   assert.equal(quest.active, null);
   assert.equal(quest.destination, null);
-  assert.equal(quest.orders.filter(order => order.state === 'queue').length, 4);
+  assert.equal(quest.orders.filter(order => order.state === 'queue').length, 2);
+});
+
+test('acceptance replaces the chosen pairing immediately without changing the active trip', () => {
+  const quest = start();
+  const [chosen, other] = quest.orders;
+  const customer = chosen.customer;
+  quest.accept(chosen);
+  assert.equal(quest.orders.length, 2);
+  assert.ok(quest.orders.every(order => order.state === 'queue'));
+  assert.ok(quest.orders.some(o => o.store === chosen.store && o.customer === other.customer));
+  assert.ok(quest.orders.some(o => o.store === other.store && o.customer === customer));
+  assert.equal(quest.active.customer, customer);
+  quest.interact(chosen.store);
+  assert.equal(quest.destination, customer);
 });

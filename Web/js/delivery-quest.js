@@ -16,9 +16,14 @@ export class DeliveryQuest {
 
   reset() {
     this.active = null;
-    this.orders = this.stores.flatMap(store =>
-      this.customers.map(customer => ({ store, customer, state: OrderState.QUEUE }))
-    );
+    const stores = this.stores.slice();
+    const customers = this.customers.slice();
+    this.orders = [];
+    while (stores.length && customers.length) {
+      const [store] = stores.splice(Math.floor(Math.random() * stores.length), 1);
+      const [customer] = customers.splice(Math.floor(Math.random() * customers.length), 1);
+      this.orders.push({ store, customer, state: OrderState.QUEUE });
+    }
   }
 
   get destination() {
@@ -32,6 +37,14 @@ export class DeliveryQuest {
     order.state = OrderState.PICKING_UP;
     this.active = order;
     this.orders.splice(index, 1);
+    // A single replacement would repeat the accepted pair. Swap destinations with
+    // one random offer to keep each restaurant and customer on the list once.
+    if (this.orders.length) {
+      const partner = Math.floor(Math.random() * this.orders.length);
+      const other = this.orders[partner];
+      this.orders[partner] = { store: other.store, customer: order.customer, state: OrderState.QUEUE };
+      this.orders.push({ store: order.store, customer: other.customer, state: OrderState.QUEUE });
+    }
     return true;
   }
 
