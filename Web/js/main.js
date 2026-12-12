@@ -47,6 +47,7 @@ import { BackpackQuest } from './backpack-quest.js';
 import { buildBackpackScene } from './backpack-scene.js';
 import { DeliveryQuest, OrderState } from './delivery-quest.js';
 import { deliveryStores, customers } from './delivery-locations.js';
+import { buildDeliveryScene } from './delivery-scene.js';
 import { deliveryPhone } from './delivery-phone.js';
 import { GolfPlay } from './golf-play.js';
 import { FishingPlay } from './fishing-play.js';
@@ -1242,6 +1243,7 @@ async function initApp() {
   const quest = new BackpackQuest();
   const questScene = buildBackpackScene(scene);
   const delivery = new DeliveryQuest(deliveryStores(signPlace), customers);
+  const deliveryScene = buildDeliveryScene(scene);
   const offer = document.getElementById('backpack-offer');
   const answerOffer = () => {
     quest.answer(offer.returnValue === 'yes');
@@ -1463,6 +1465,7 @@ async function initApp() {
   // Initialize static world matrices once, including the chunks and shadow proxies created above.
   // Crowd, tree and building-detail animation changes instance/pose buffers, not Object3D transforms.
   const dynamicRoots = [
+    deliveryScene.group,
     trafficSystem.group,
     highwayTraffic.group,
     railways.group.getObjectByName('Trains'),
@@ -1932,6 +1935,7 @@ async function initApp() {
     const cm = controllerManager;
     const p = cm.entities.person;
     delivery.reset();
+    deliveryScene.show(null);
     phone.update();
     // a round of golf or a line in the water ended now, not left to end on its own a frame later (and its saved round
     // with it)
@@ -2210,6 +2214,7 @@ async function initApp() {
       const order = delivery.active;
       const result = delivery.interact(p.position);
       if (result) {
+        deliveryScene.show(order);
         phone.update();
         showNotice(result === OrderState.DELIVERY ? 'Deliver to ' + order.customer.name : 'Delivered to ' + order.customer.name, 4);
         return;
@@ -2991,6 +2996,7 @@ async function initApp() {
   mapSystem.backpackQuest = quest;
   mapSystem.delivery = delivery;
   const phone = deliveryPhone(delivery, controllerManager, touchControls, gamepadControls, () => {
+    deliveryScene.show(delivery.active);
     phone.update();
     showNotice('Pick up at ' + delivery.destination.name, 4);
   });
@@ -3576,6 +3582,7 @@ async function initApp() {
       controllerManager.swings.update(dt, swingFoci, swingCreak);
     }
     controllerManager.update(dt, elapsed, cameraSystem.initialized ? cameraSystem.currentPos : null);
+    if (delivery.active?.state === OrderState.DELIVERY) deliveryScene.carry(controllerManager);
     {
       const cm = controllerManager, look = cm.carLook;
       const mode = cm.activeMode, inCar = mode === 'car' && !cm.entities.car.bike;
@@ -4090,6 +4097,7 @@ async function initApp() {
     // more each run, until the browser runs out and the sound cuts out)
     dispose() { offer.removeEventListener('keydown', chooseAnswer); offer.removeEventListener('close', answerOffer); if (offer.open) offer.close();
       phone.dispose();
+      deliveryScene.dispose();
       questScene.crowd.meshes.forEach(m => m.removeFromParent()); questScene.pin.removeFromParent(); questScene.bag.removeFromParent();
       stopFilling?.(); audioSystem.dispose(); golf.dispose(); fishing.dispose(); groundShade.group.removeFromParent(); groundShade.dispose(); split.second?.dispose(); split.view?.dispose(); document.body.classList.remove('split');
       cameraSystem.release(); mapSystem.release(); renderPipeline.dispose(); colorGrade.dispose(); ssrPass?.dispose(); aoPass?.dispose(); scenePass.dispose(); } });
